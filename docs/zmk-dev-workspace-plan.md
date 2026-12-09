@@ -1,8 +1,8 @@
 # Plan: clean dev workspace for my own config
 
-> **Status 2026-12-08:** step 1 is done (this repo is the one config repo; the old
-> `temp-vertical-oled` branch is archived, not pushed; versions pinned). Steps 2–7 are open.
-> The repro tooling now lives in zmk-nice-oled-zz `debug/`, so step 3 is simpler than written.
+> **Status 2026-12-08:** steps 1–5 done, and the builds in step 6. The workspace is `w/zmk-dev`; this repo was
+> moved into it (the old path `~/Documents/Code/Self/zmk/zmk-config` is a symlink). **Next:** flash the new
+> firmware on all three devices and run it for a day (step 6), then retire `zmk-for-keyboards` (step 7).
 
 Goal: a new west workspace (`~/Documents/Code/Self/zmk/w/zmk-dev`) for my own Sofle config, with
 the same build/debug tooling as the repro workspace (`zmk-user-issue`), which stays as is for user reports.
@@ -22,10 +22,11 @@ the same build/debug tooling as the repro workspace (`zmk-user-issue`), which st
 
 ## 2. Create the new workspace (same layout as zmk-user-issue)
 
-- [ ] `mkdir ~/Documents/Code/Self/zmk/w/zmk-dev`, then clone the config repo into `zmk-dev/zmk-config`.
-- [ ] Write `.west/config` by hand, with `path = zmk-config/config` (see README step 3). Don't run
+- [x] `mkdir ~/Documents/Code/Self/zmk/w/zmk-dev`, then ~~clone~~ **move** the config repo into `zmk-dev/zmk-config`
+      (one copy, keeps `local_macros.dtsi`; a symlink at the old path keeps old builds working).
+- [x] Write `.west/config` by hand, with `path = zmk-config/config` (see README step 3). Don't run
       `west init -l`, which would put the whole workspace inside the config repo.
-- [ ] `west update --narrow -o=--depth=1`, then `./lock.sh` once it's copied in (step 3).
+- [x] `west update --narrow -o=--depth=1`.
 
 ## 3. Tooling
 
@@ -45,24 +46,27 @@ the same build/debug tooling as the repro workspace (`zmk-user-issue`), which st
 
 `west update` puts the module back on the commit pinned in the manifest. Pick one:
 
-- **Simple:** work inside the workspace's `zmk-nice-oled-zz/`. It's a real git clone (commit and push
-  from it). Make a branch before editing, and don't `west update` with uncommitted work there.
+- **Chosen: Simple.** Work inside the workspace's `zmk-nice-oled-zz/`. It's a real git clone (commit and push
+  from it). Done: it has full history and `main` tracking `zzuse/main`. Use `west update -k` (keeps commits newer than the
+  pin), and bump the module SHA in `config/west.yml` after pushing a module change.
 - **Cleaner:** add a `west-dev.yml` without the module, point `.west/config` at it, and have
   `build.sh` add the dev clone with `-DZMK_EXTRA_MODULES`. CI keeps using `west.yml`.
   Tradeoff: two manifests to keep in sync.
 
 ## 5. Leave the old zmk/ patches behind
 
-- [ ] `app/prj.conf` logging lines: not needed; `DEBUG=1` uses the `zmk-usb-logging` snippet.
-- [ ] `battery_common.c`: only a newline at end of file, so drop it.
-- [ ] Deleted `pillbug` board: build without deleting it. If nothing fails, forget it. If something
+- [x] `app/prj.conf` logging lines: not needed; `DEBUG=1` uses the `zmk-usb-logging` snippet.
+- [x] `battery_common.c`: only a newline at end of file, so drop it.
+- [x] Deleted `pillbug` board: build without deleting it. If nothing fails, forget it (nothing failed). If something
       does, write down why.
 
 ## 6. Check the new workspace matches my current firmware
 
-- [ ] Build all four targets.
-- [ ] `diff` each `.config` against the old builds. Only `zmk-for-keyboards/build_dongle_fix` is left
-      (the half and reset builds were deleted 2026-12-08). Expect
+- [x] Build all targets: all five from `build.yaml` build (2026-12-08), in `w/zmk-dev/build/<name>`.
+- [x] `diff` the dongle `.config` against `zmk-for-keyboards/build_dongle_fix` (the halves' old builds were
+      deleted). Only 16 lines differ: `CONSOLE` off (the old `prj.conf` patch had turned it on, with no output
+      since `LOG=n`), `BT_DIS_PNP_VID_SRC` 1→2 (upstream switched the Device Information vendor ID to the USB
+      namespace), and two new ZMK symbols. Guard, BT fix, Studio, stack size and sleep settings are identical. Expect
       differences only from the newer ZMK and the module changes.
 - [ ] Flash all three devices and run them for a day.
 - [ ] One `DEBUG=1` build per device: note the thread analyzer baseline (display queue, main) in a
