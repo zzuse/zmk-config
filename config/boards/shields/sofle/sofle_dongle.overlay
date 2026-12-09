@@ -19,7 +19,7 @@
     };
 };
 
-// No switches or RGB strip on the dongle
+// No switches on the dongle
 &layout_0 {
     kscan = <&mock_kscan>;
 };
@@ -28,8 +28,11 @@
     status = "disabled";
 };
 
-&spi3 {
-    status = "disabled";
+// No LEDs on the dongle either, but RGB underglow stays enabled so &rgb_ug keys are
+// forwarded to the halves (see sofle_dongle.conf). spi3 keeps driving the strip pin
+// from sofle.dtsi (P0.06, nothing connected); one LED is enough for a dummy.
+&led_strip {
+    chain-length = <1>;
 };
 
 &pro_micro_i2c {
