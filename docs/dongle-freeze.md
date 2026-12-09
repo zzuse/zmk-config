@@ -47,7 +47,7 @@ Both leave the USB stack answering EP0, so neither explains the timeout above, b
   `bt_le_scan_start()` and doesn't clear it on failure. One failed start blocks all later scans,
   so a half that drops could never reconnect.
 
-## Change: `CONFIG_ZMK_DONGLE_DISPLAY_GUARD` (`zmk-nice-oled-zz`, uncommitted, default n)
+## Change: `CONFIG_ZMK_DONGLE_DISPLAY_GUARD` (zmk-nice-oled-zz `1ba2e24`, default n, enabled in `config/sofle_dongle.conf`)
 
 Recovers without a hard reset and leaves evidence (`dongle_display/dongle_guard.c`). This is
 a mitigation that also captures the cause, not a root-cause fix.
@@ -60,8 +60,8 @@ a mitigation that also captures the cause, not a root-cause fix.
 | `CPU LOCKUP` | Fault inside the fault handler | |
 
 For `F` and `H`: line 2 is the thread, line 3 is `pc lr`, and the rest are code addresses from the stack.
-Decode them against the same build:
-`ELF=$PWD/build_dongle_guard/zephyr/zmk.elf ../zmk-user-issue/decode.sh 0x...`
+Decode them against the ELF of the firmware that is on the dongle (for CI builds, rebuild the same commit locally):
+`ELF=$PWD/build_dongle_fix/zephyr/zmk.elf ../zmk-user-issue/decode.sh 0x...`
 (prefix each address with `0x`).
 
 ## Experiments
