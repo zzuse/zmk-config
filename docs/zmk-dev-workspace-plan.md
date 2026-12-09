@@ -1,8 +1,7 @@
 # Plan: clean dev workspace for my own config
 
-> **Status 2026-12-08:** steps 1–5 done, and the builds in step 6. The workspace is `w/zmk-dev`; this repo was
-> moved into it (the old path `~/Documents/Code/Self/zmk/zmk-config` is a symlink). **Next:** flash the new
-> firmware on all three devices and run it for a day (step 6), then retire `zmk-for-keyboards` (step 7).
+> **Status 2026-12-09:** done except the `DEBUG=1` stack baseline in step 6. The workspace is `w/zmk-dev`, and
+> this repo lives in it at `w/zmk-dev/zmk-config`. `zmk-for-keyboards` is retired (only `.archive/` is left).
 
 Goal: a new west workspace (`~/Documents/Code/Self/zmk/w/zmk-dev`) for my own Sofle config, with
 the same build/debug tooling as the repro workspace (`zmk-user-issue`), which stays as is for user reports.
@@ -68,12 +67,14 @@ the same build/debug tooling as the repro workspace (`zmk-user-issue`), which st
       since `LOG=n`), `BT_DIS_PNP_VID_SRC` 1→2 (upstream switched the Device Information vendor ID to the USB
       namespace), and two new ZMK symbols. Guard, BT fix, Studio, stack size and sleep settings are identical. Expect
       differences only from the newer ZMK and the module changes.
-- [ ] Flash all three devices and run them for a day.
+- [x] Flash all three devices (2026-12-09; RGB toggle fixed on the way, see `sofle_dongle.conf`).
 - [ ] One `DEBUG=1` build per device: note the thread analyzer baseline (display queue, main) in a
       notes file, so the next crash has something to compare against.
 
 ## 7. Clean up the old workspace (after step 6 works)
 
-- [ ] Remove the untracked `zephyr/`, `modules/`, `zmk/`, `optional/`, `.west/`, `build*/` from
-      `zmk-for-keyboards`, or retire that directory entirely.
-- [ ] Keep `zmk-user-issue` unchanged for user reports.
+- [x] Retire `zmk-for-keyboards` (2026-12-09): everything removed except `.archive/` (old git dir, original
+      notes) and a README. Also removed: `workspace.v0.3/` (same as tag/release `v0.3`), the old-path symlink,
+      the solved case's builds in `zmk-user-issue/build/` (logs kept), and every SDK toolchain except
+      `arm-zephyr-eabi` (re-add others with the SDK's `setup.sh -t <toolchain>`).
+- [x] Keep `zmk-user-issue` for user reports.

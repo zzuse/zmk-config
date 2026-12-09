@@ -61,7 +61,7 @@ a mitigation that also captures the cause, not a root-cause fix.
 
 For `F` and `H`: line 2 is the thread, line 3 is `pc lr`, and the rest are code addresses from the stack.
 Decode them against the ELF of the firmware that is on the dongle (for CI builds, rebuild the same commit locally):
-`ELF=$PWD/build_dongle_fix/zephyr/zmk.elf zmk-nice-oled-zz/debug/decode.sh 0x...`
+`ELF=build/dongle/zephyr/zmk.elf zmk-nice-oled-zz/debug/decode.sh 0x...` (from the workspace root)
 (see zmk-nice-oled-zz [`debug/README.md`](https://github.com/zzuse/zmk-nice-oled-zz/blob/main/debug/README.md))
 (prefix each address with `0x`).
 
