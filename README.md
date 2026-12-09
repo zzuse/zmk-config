@@ -88,67 +88,105 @@ python3 -m venv ~/zephyrproject/.venv
 source ~/zephyrproject/.venv/bin/activate
 pip install west
 ```
-Install the [Zephyr SDK](https://docs.zephyrproject.org/latest/develop/toolchains/zephyr_sdk.html) (arm-zephyr-eabi).
+Install the [Zephyr SDK](https://docs.zephyrproject.org/latest/develop/toolchains/zephyr_sdk.html) 0.17.0 (arm-zephyr-eabi).
+`build.sh` looks for it in `~/Documents/Code/Self/zmk/zephyr-sdk-0.17.0`; elsewhere, set `ZEPHYR_SDK_INSTALL_DIR`.
 
 ### 2. Workspace
-Initialize a west workspace from this repo's manifest:
-```sh
-west init -l config
-west update
-west zephyr-export
-west packages pip --install        # includes protobuf, needed for ZMK Studio builds
+The workspace is a separate folder that **contains** this repo, so ZMK, Zephyr and the modules (about 3 GB)
+stay out of it:
 ```
-If you already have a ZMK workspace elsewhere, keep this repo separate and point builds at it with
-`-DZMK_CONFIG=/path/to/zmk-config/config`. The workspace still needs its own `config/west.yml` for west to
-resolve modules.
+zmk-dev/                     west workspace (any name, not a git repo)
+├── .west/config             tells west the manifest is zmk-config/config/west.yml
+├── zmk-config/              this repo: edit, commit and push here
+├── zmk-nice-oled-zz/        display module (a real git clone, also pushable)
+├── zmk/  zephyr/  modules/  fetched by `west update`
+└── build/<name>/            build output
+```
+
+Set it up once:
+```sh
+mkdir zmk-dev && cd zmk-dev
+git clone https://github.com/zzuse/zmk-config zmk-config
+cp zmk-config/config/local_macros.dtsi.example zmk-config/config/local_macros.dtsi   # optional, private macros
+
+# Point west at the manifest by hand. Don't use `west init -l zmk-config/config`: it makes
+# zmk-config/ the workspace and drops zmk/, zephyr/ and modules/ into this repo.
+mkdir .west
+cat > .west/config <<'CFG'
+[manifest]
+path = zmk-config/config
+file = west.yml
+
+[zephyr]
+base = zephyr
+CFG
+
+west update --narrow -o=--depth=1   # shallow clones of the pinned revisions
+west packages pip --install         # Zephyr's Python deps, incl. protobuf for ZMK Studio builds
+```
+
+To work on the display module, give its clone full history and a branch (once):
+```sh
+cd zmk-nice-oled-zz
+git fetch --unshallow zzuse && git fetch zzuse '+refs/heads/*:refs/remotes/zzuse/*'
+git checkout -B main zzuse/main && cd ..
+```
 
 ### 3. Build
-Activate the venv first (`source ~/zephyrproject/.venv/bin/activate`), then run from the workspace root.
-Set `CFG` to this repo's `config` directory (`$(pwd)/config` when the workspace is this repo).
-
-**Standalone**
+Run everything from the workspace root, with the venv active (once per terminal):
 ```sh
-west build -d build/left  -s zmk/app -p -b nice_nano//zmk -S studio-rpc-usb-uart -- \
-  -DZMK_CONFIG=$CFG -DSHIELD="sofle_left nice_oled"
-west build -d build/right -s zmk/app -p -b nice_nano//zmk -- \
-  -DZMK_CONFIG=$CFG -DSHIELD="sofle_right nice_oled"
+source ~/zephyrproject/.venv/bin/activate
+T=zmk-nice-oled-zz/debug/build.sh
 ```
 
-**Dongle**
+| Firmware | Command |
+|---|---|
+| Dongle (dongle mode) | `SNIPPET=studio-rpc-usb-uart BUILD_DIR=build/dongle $T dongle` |
+| Left half (dongle mode) | `BUILD_DIR=build/left_peripheral $T left -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=n -DCONFIG_NICE_OLED_PERIPHERAL_CRYSTAL=y` |
+| Left half (standalone) | `SNIPPET=studio-rpc-usb-uart BUILD_DIR=build/left $T left` |
+| Right half (both modes) | `BUILD_DIR=build/right $T right` |
+| Settings reset | `BUILD_DIR=build/reset $T reset` |
+
+The firmware is at `build/<name>/zephyr/zmk.uf2`. Every `build.sh` run is a clean (pristine) build. After
+editing the keymap or a `.conf`, `ninja -C build/<name>` rebuilds only what changed.
+
+`build.sh` (from [zmk-nice-oled-zz `debug/`](https://github.com/zzuse/zmk-nice-oled-zz/tree/main/debug)) wraps
+`west build` the way GitHub Actions calls it. Put `DEBUG=1` in front for USB logging and crash capture (see
+its README). The plain command it runs, for example for the right half:
 ```sh
-west build -d build/dongle -s zmk/app -p -b nice_nano//zmk -S studio-rpc-usb-uart -- \
-  -DZMK_CONFIG=$CFG -DSHIELD="sofle_dongle dongle_display"
-west build -d build/left_peripheral -s zmk/app -p -b nice_nano//zmk -- \
-  -DZMK_CONFIG=$CFG -DSHIELD="sofle_left nice_oled" \
-  -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=n -DCONFIG_NICE_OLED_PERIPHERAL_CRYSTAL=y
-# right half: same as standalone
+west build -p -s zmk/app -d build/right -b nice_nano//zmk -- \
+  -DZMK_CONFIG=$PWD/zmk-config/config -DZMK_EXTRA_MODULES=$PWD/zmk-config -DSHIELD="sofle_right nice_oled"
 ```
-
-**Settings reset**
-```sh
-west build -d build/reset -s zmk/app -p -b nice_nano//zmk -- -DZMK_CONFIG=$CFG -DSHIELD="settings_reset"
-```
-
-The firmware is at `build/<name>/zephyr/zmk.uf2`. After the first build, rebuild quickly with `ninja -C build/<name>`.
-
-To develop the display module from a local checkout instead of the one in `west.yml`, add
-`-DZMK_EXTRA_MODULES=/path/to/zmk-nice-oled-zz`.
 
 ### Build flags
 | Flag | Meaning |
 |---|---|
 | `-p` / `-p always` | Pristine build (same as `west build -t pristine`) |
-| `-S studio-rpc-usb-uart` | Enable ZMK Studio over USB (central only) |
-| `-S zmk-usb-logging` | Debug logging over USB serial; read with `tio /dev/tty.usbmodem*` |
-| `-d build/<name>` | Separate build directory per target |
+| `-S studio-rpc-usb-uart` | Enable ZMK Studio over USB (central only); `SNIPPET=` in `build.sh` |
+| `-S zmk-usb-logging` | Debug logging over USB serial; read with `tio /dev/tty.usbmodem*`; `DEBUG=1` in `build.sh` |
+| `-d build/<name>` | Separate build directory per target; `BUILD_DIR=` in `build.sh` |
+
+### 4. Keep the workspace in sync: `west update -k`
+Run this from the workspace root whenever `config/west.yml` changes: after you bump a pinned commit, or after
+pulling a zmk-config commit that did. Then build again.
+```sh
+west update -k
+```
+`west update` checks every project out at the commit pinned in `config/west.yml`. `-k`
+(`--keep-descendants`) leaves a project alone if you have a branch checked out that is *newer* than the pin,
+so commits you've made in `zmk-nice-oled-zz/` but not pinned yet aren't switched away from. Without `-k`
+those commits stay on your branch, but the checkout jumps back to the pinned commit.
 
 ### Versions
 - `main`: ZMK 0.4 (in development) — Zephyr 4.1, LVGL 9. ZMK and zmk-nice-oled-zz are pinned to commits in
   `config/west.yml`, so a build always uses the same code.
 - Tag `v0.3`: ZMK 0.3 stable
 
-To update ZMK or the module: put the new commit SHA in `config/west.yml` (for ZMK, also in
-`.github/workflows/build.yml`), run `west update`, build, and test on the keyboard before pushing.
+**Updating ZMK or the module:**
+1. For the module: commit and push in `zmk-nice-oled-zz/` first, because GitHub Actions fetches it from GitHub.
+2. Put the new commit SHA in `config/west.yml`. For ZMK, also in `.github/workflows/build.yml`.
+3. `west update -k`, build, and test on the keyboard.
+4. Commit and push zmk-config.
 
 ## Build Log
 <table>
