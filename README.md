@@ -61,6 +61,7 @@ config/
     ├── sofle.dtsi, sofle-layouts.dtsi
     ├── sofle_left.overlay, sofle_right.overlay, sofle_dongle.overlay
     └── Kconfig.shield, Kconfig.defconfig, sofle*.conf
+docs/                                investigation notes (dongle freeze fix, ZMK 0.4 migration, ...)
 ```
 
 ### Which configuration wins
