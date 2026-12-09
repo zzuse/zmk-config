@@ -7,12 +7,14 @@ manifest:
     - name: zzuse
       url-base: https://github.com/zzuse
   projects:
+    # Pinned so local and CI builds match. To update: change both SHAs here, the zmk SHA in
+    # .github/workflows/build.yml too, then `west update` (see README "Versions").
     - name: zmk
       remote: zmkfirmware
-      revision: main
+      revision: 603bc3c75759ae59ead26d7e772f91157833a2e8 # main 2026-12-06
       import: app/west.yml
     - name: zmk-nice-oled-zz
       remote: zzuse
-      revision: main
+      revision: a979714f82c2a8e79de105c60df23c5a8b458d04 # main 2026-12-08
   self:
     path: config

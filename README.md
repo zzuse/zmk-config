@@ -143,8 +143,12 @@ To develop the display module from a local checkout instead of the one in `west.
 | `-d build/<name>` | Separate build directory per target |
 
 ### Versions
-- `main`: ZMK 0.4 (in development) — Zephyr 4.1, LVGL 9
+- `main`: ZMK 0.4 (in development) — Zephyr 4.1, LVGL 9. ZMK and zmk-nice-oled-zz are pinned to commits in
+  `config/west.yml`, so a build always uses the same code.
 - Tag `v0.3`: ZMK 0.3 stable
+
+To update ZMK or the module: put the new commit SHA in `config/west.yml` (for ZMK, also in
+`.github/workflows/build.yml`), run `west update`, build, and test on the keyboard before pushing.
 
 ## Build Log
 <table>

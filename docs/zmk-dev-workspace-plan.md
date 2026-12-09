@@ -1,7 +1,7 @@
 # Plan: clean dev workspace for my own config
 
-> **Status 2026-12-08:** step 1 is mostly done (this repo is the one config repo; the old
-> `temp-vertical-oled` branch is archived, not pushed). Pinning `west.yml` and steps 2–7 are open.
+> **Status 2026-12-08:** step 1 is done (this repo is the one config repo; the old
+> `temp-vertical-oled` branch is archived, not pushed; versions pinned). Steps 2–7 are open.
 > The repro tooling now lives in zmk-nice-oled-zz `debug/`, so step 3 is simpler than written.
 
 Goal: a new west workspace (`~/Documents/Code/Self/zmk/w/zmk-dev`) for my own Sofle config, with
@@ -15,7 +15,8 @@ the same build/debug tooling as the repro workspace (`zmk-user-issue`), which st
       `local_macros.dtsi`, `.conf` files).
 - [x] Commit or stash the work on `temp-vertical-oled`, so nothing exists only as uncommitted changes
       (done: the old repo's git dir is in `zmk-for-keyboards/.archive/git`).
-- [ ] Pin `config/west.yml`: `zmk` to a commit/tag instead of `main` (e.g. `4dd95d78`, which this
+- [x] (done 2026-12-08: zmk `603bc3c7` = main 2026-12-06, module `a979714`, workflow pinned to the same zmk SHA)
+      Pin `config/west.yml`: `zmk` to a commit/tag instead of `main` (e.g. `4dd95d78`, which this
       investigation tested), and the module to `fa8cf87` or a tag. Pin the workflow
       `build-user-config.yml@<ref>` the same way, so local and CI builds match.
 
