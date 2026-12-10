@@ -91,6 +91,17 @@ pip install west
 Install the [Zephyr SDK](https://docs.zephyrproject.org/latest/develop/toolchains/zephyr_sdk.html) 0.17.0 (arm-zephyr-eabi).
 `build.sh` looks for it in `~/Documents/Code/Self/zmk/zephyr-sdk-0.17.0`; elsewhere, set `ZEPHYR_SDK_INSTALL_DIR`.
 
+Only `arm-zephyr-eabi` is needed: the nice!nano is an nRF52840 (ARM Cortex-M4). The local SDK was trimmed
+to just that toolchain plus `cmake/`, `sdk_toolchains`, `sdk_version` and `setup.sh`, which saves several GB.
+To add another toolchain later, for example for a board with a different CPU, run the SDK's own setup script.
+It downloads the toolchain:
+```sh
+cd ~/Documents/Code/Self/zmk/zephyr-sdk-0.17.0
+./setup.sh -t riscv64-zephyr-elf   # one toolchain; names are listed in sdk_toolchains
+./setup.sh -t all                  # every toolchain (large)
+./setup.sh -c                      # register the SDK's CMake package again, if CMake can't find it
+```
+
 ### 2. Workspace
 The workspace is a separate folder that **contains** this repo, so ZMK, Zephyr and the modules (about 3 GB)
 stay out of it:
